@@ -1,88 +1,80 @@
 // src/components/UploadPredict.jsx
 "use client";
 
-import { useState } from "react";
-import axios from "axios";
+import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 
 export default function UploadPredict() {
+  const router = useRouter();
   const [file, setFile] = useState(null);
-  const [status, setStatus] = useState("");
-  const [downloadUrl, setDownloadUrl] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [msg, setMsg] = useState("");
 
-  async function onSubmit(e) {
-    e.preventDefault();
-    if (!file) {
-      setStatus("Select a CSV first.");
-      return;
-    }
+  const handleFile = (e) => {
+    setFile(e.target.files?.[0] ?? null);
+    setMsg("");
+  };
 
-    setStatus("Uploading...");
-    setDownloadUrl(null);
+  const handleSubmit = async (e) => {
+    e?.preventDefault();
+    if (!file) return setMsg("Select a CSV file first.");
+
+    setLoading(true);
+    setMsg("");
 
     try {
       const form = new FormData();
       form.append("file", file);
 
-      const resp = await axios.post("http://localhost:8000/predict", form, {
-        headers: { "Content-Type": "multipart/form-data" },
+      // change base if you use env var; default backend host used by predict_service is http://localhost:8000
+      const base = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+      const res = await fetch(`${base}/predict`, {
+        method: "POST",
+        body: form,
       });
 
-      // if the backend returns JSON prediction array, we save it into public/predict_result.json manually
-      // but for now show success and let user open Analytics.
-      setStatus("Predictions received.");
-      // if the backend returns a file URL or JSON, you can handle it here.
-      // e.g. setDownloadUrl(resp.data.url) or create blob and a downloadable link.
-      if (resp.data) {
-        // create a downloadable blob (CSV) if needed
-        try {
-          const json = JSON.stringify(resp.data, null, 2);
-          const blob = new Blob([json], { type: "application/json" });
-          const url = URL.createObjectURL(blob);
-          setDownloadUrl(url);
-        } catch (err) {
-          // ignore
-        }
+      const data = await res.json();
+
+      if (!res.ok || data.error) {
+        setMsg(data.error || `Upload failed: HTTP ${res.status}`);
+      } else {
+        // store preview (array) and metadata in localStorage for charts page to consume
+        localStorage.setItem("latest_predictions", JSON.stringify(data));
+        // Optionally save timestamp
+        localStorage.setItem("latest_predictions_at", new Date().toISOString());
+
+        // navigate to charts page
+        router.push("/charts");
       }
     } catch (err) {
-      console.error(err);
-      setStatus(
-        err?.response?.data?.message || "Upload failed — check backend and try again."
-      );
+      setMsg(String(err));
+    } finally {
+      setLoading(false);
     }
-  }
+  };
 
   return (
-    <form className="upload-area" onSubmit={onSubmit}>
-      <div className="card" style={{padding:16}}>
-        <h3 style={{margin:0}}>Upload CSV to predict</h3>
-        <p className="muted" style={{marginTop:8}}>Choose a CSV (student_id,name,class,comprehension,attention,focus,retention,engagement_time)</p>
+    <form onSubmit={handleSubmit} className="space-y-3">
+      <label className="block text-sm text-slate-300">Upload CSV</label>
 
-        <div className="file-row">
-          <input
-            className="input-file"
-            type="file"
-            accept=".csv"
-            onChange={(e) => {
-              setFile(e.target.files?.[0] || null);
-              setStatus("");
-            }}
-          />
-          <button className="btn btn-primary" type="submit">Upload &amp; Predict</button>
-        </div>
-
-        <div style={{marginTop:12}}>
-          <span className="kv">Selected:</span> {file ? file.name : <span className="muted">No file chosen</span>}
-        </div>
-
-        <div style={{marginTop:10, minHeight:20}}>
-          <div className="muted">{status}</div>
-          {downloadUrl && (
-            <div style={{marginTop:8}}>
-              <a className="nav-link" href={downloadUrl} download="predictions.json">Download predictions</a>
-            </div>
-          )}
-        </div>
+      <div className="flex items-center gap-3">
+        <input
+          type="file"
+          accept=".csv,text/csv"
+          onChange={handleFile}
+          className="input-file"
+        />
+        <button
+          type="submit"
+          disabled={loading}
+          className="px-4 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-900 font-semibold disabled:opacity-60"
+        >
+          {loading ? "Uploading…" : "Upload & Predict"}
+        </button>
       </div>
+
+      {msg && <div className="text-sm text-rose-400">{msg}</div>}
+      <div className="text-sm text-slate-400">Tip: columns must include: comprehension, attention, focus, retention, engagement_time</div>
     </form>
   );
 }

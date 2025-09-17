@@ -1,0 +1,40 @@
+{
+  "preview": [
+    {
+      "student_id": 1,
+      "name": "Student_1",
+      "class": "B",
+      "comprehension": 65.2,
+      "attention": 40.1,
+      "focus": 78.3,
+      "retention": 88.9,
+      "engagement_time": 95.2,
+      "predicted_score": 70.5,
+      "persona": 1
+    },
+    {
+      "student_id": 2,
+      "name": "Student_2",
+      "class": "C",
+      "comprehension": 55.1,
+      "attention": 28.3,
+      "focus": 87.1,
+      "retention": 62.4,
+      "engagement_time": 50.6,
+      "predicted_score": 61.7,
+      "persona": 0
+    },
+    {
+      "student_id": 3,
+      "name": "Student_3",
+      "class": "A",
+      "comprehension": 82.4,
+      "attention": 73.2,
+      "focus": 91.4,
+      "retention": 77.6,
+      "engagement_time": 49.0,
+      "predicted_score": 74.2,
+      "persona": 2
+    }
+  ]
+}
